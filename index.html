@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>2027 Habit Tracker</title>
+<meta name="theme-color" content="#1f6b55">
+<meta name="description" content="A 2027 habit tracker with daily checkboxes for each month. Shows monthly scores, a daily chart, a completion ring and a year dashboard.">
+<link rel="manifest" href="manifest.json">
+<style>
+:root{--bg:#f4f6f5;--card:#fff;--tx:#17211e;--mu:#66736f;--g:#1f6b55;--hd:#1c2b3a;--ln:#dde3e1;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#101514;--card:#19201e;--tx:#e8eeec;--mu:#96a5a0;--g:#4fb795;--hd:#243646;--ln:#2d3836}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#101514;--card:#19201e;--tx:#e8eeec;--mu:#96a5a0;--g:#4fb795;--hd:#243646;--ln:#2d3836}
+*{box-sizing:border-box}body{margin:0;padding:12px;background:var(--bg);color:var(--tx);font:14px system-ui,sans-serif}
+h1{font-size:22px;margin:4px 0 10px}
+.scroll,nav{overflow-x:auto}nav{display:flex;gap:6px;position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--card);border-top:1px solid var(--ln);padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px))}main{padding-bottom:70px}.today{display:flex;gap:12px;align-items:center;padding:12px 2px;border-bottom:1px solid var(--ln);font-size:16px}
+button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--ln);border-radius:8px;padding:7px 12px;cursor:pointer}
+button.on{background:var(--g);color:var(--card);border-color:var(--g)}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:10px}
+.box{background:var(--card);border:1px solid var(--ln);border-radius:10px;padding:10px;margin-bottom:10px;min-width:0}
+.stats .box{margin:0;text-align:center}.box b{display:block;font-size:22px}small{color:var(--mu)}
+h2{font-size:12px;background:var(--hd);color:#fff;margin:-10px -10px 10px;padding:8px 10px;border-radius:9px 9px 0 0}
+table{border-collapse:collapse;white-space:nowrap}td,th{border-bottom:1px solid var(--ln);padding:5px 3px;text-align:center}
+.n{position:sticky;left:0;background:var(--card);text-align:left;max-width:130px;overflow:hidden;text-overflow:ellipsis}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--g)}
+.bars{display:flex;align-items:flex-end;gap:2px;height:80px}.bars i{flex:1;background:var(--g);min-height:2px}
+.ring{width:110px;height:110px;border-radius:50%;margin:auto;display:grid;place-items:center}.ring span{width:78px;height:78px;border-radius:50%;background:var(--card);display:grid;place-items:center;font-size:20px}
+progress{accent-color:var(--g);width:90px}
+.row{display:flex;gap:6px;margin-top:8px}.row input{flex:1;min-width:0;font:inherit;padding:7px;border-radius:8px;border:1px solid var(--ln);background:var(--bg);color:var(--tx)}
+</style>
+</head>
+<body>
+<h1>⏳ 2027 Habit Tracker</h1>
+<nav id="tabs"></nav><main id="app"></main>
+<script>
+const M=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+let S={h:['Wake up by 6 AM','Drink 3 L of water','Read 10 pages','Workout','No social media before 10 AM','Journal before bed'],d:{}},view=-2,day=new Date();
+if(day.getFullYear()!=2027)day=new Date(2027,0,1);
+try{S=JSON.parse(localStorage.getItem('ht27'))||S}catch(e){}
+const save=()=>{try{localStorage.setItem('ht27',JSON.stringify(S))}catch(e){}};
+const esc=s=>s.replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+const days=m=>new Date(2027,m+1,0).getDate();
+const key=(h,m,d)=>h+'|'+m+'|'+d;
+function stat(m){const n=days(m),daily=[...Array(n)].map((_,d)=>S.h.filter((h,i)=>S.d[key(h,m,d)]).length);
+const done=daily.reduce((a,b)=>a+b,0),plan=n*S.h.length;return{n,daily,done,plan,pct:plan?Math.round(done/plan*100):0}}
+const cards=a=>'<div class="stats">'+a.map(x=>`<div class="box"><small>${x[0]}</small><b>${x[1]}</b></div>`).join('')+'</div>';
+const box=(t,c)=>`<div class="box"><h2>${t}</h2>${c}</div>`;
+function draw(){
+tabs.innerHTML=['Today','Dashboard',...M].map((t,i)=>`<button class="${i-2==view?'on':''}" data-v="${i-2}">${t}</button>`).join('');
+const old=document.querySelector('#grid'),x=old?old.scrollLeft:0;
+if(view==-2){const m=day.getMonth(),d=day.getDate()-1,c=S.h.filter(h=>S.d[key(h,m,d)]).length;
+app.innerHTML='<div class="row" style="margin:0 0 10px;align-items:center;justify-content:space-between"><button data-s="-1" aria-label="Previous day">‹</button><b>'+day.getDate()+' '+M[m]+' 2027</b><button data-s="1" aria-label="Next day">›</button></div>'+
+box(c+' OF '+S.h.length+' DONE',S.h.map((h,i)=>`<label class="today"><input type="checkbox" data-h="${i}" data-d="${d}" data-m="${m}" ${S.d[key(h,m,d)]?'checked':''}>${esc(h)}</label>`).join(''))}
+else if(view<0){const a=M.map((_,m)=>stat(m)),done=a.reduce((s,v)=>s+v.done,0),plan=a.reduce((s,v)=>s+v.plan,0),best=a.reduce((b,v,i)=>v.pct>a[b].pct?i:b,0);
+app.innerHTML=cards([['Total check-ins',done],['Year completion',(plan?Math.round(done/plan*100):0)+'%'],['Best month',done?M[best]:'–'],['Habits',S.h.length]])+
+box('MONTH BY MONTH','<div class="scroll"><table width="100%">'+a.map((v,m)=>`<tr><td>${M[m]}</td><td>${v.done}/${v.plan}</td><td>${v.pct}%</td><td><progress max="100" value="${v.pct}"></progress></td></tr>`).join('')+'</table></div>')+
+box('BACKUP & DATA','<div class="row" style="margin-top:0"><button id="exp">Export JSON</button><button id="imp">Import JSON</button><input type="file" id="impf" accept="application/json" style="display:none"></div><small style="display:block;margin-top:6px">Save a backup so your 2027 data stays safe if app storage is cleared.</small>')}
+else{const v=stat(view);
+app.innerHTML=cards([['Habits',S.h.length],['Check-ins',v.done],['Planned',v.plan],['Completion',v.pct+'%']])+
+box('DAILY HABITS (tap to tick)','<div class="scroll" id="grid"><table><tr><th class="n">Habit</th>'+v.daily.map((_,d)=>`<th>${d+1}</th>`).join('')+'</tr>'+S.h.map((h,i)=>`<tr><td class="n" title="${esc(h)}">${esc(h)}</td>`+v.daily.map((_,d)=>`<td><input type="checkbox" aria-label="${esc(h)}, day ${d+1}" data-h="${i}" data-d="${d}" ${S.d[key(h,view,d)]?'checked':''}></td>`).join('')+'</tr>').join('')+'</table></div>')+
+box('DAILY SCORE','<div class="bars">'+v.daily.map(n=>`<i style="height:${S.h.length?n/S.h.length*100:0}%"></i>`).join('')+'</div>')+
+box('THIS MONTH',`<div class="ring" style="background:conic-gradient(var(--g) ${v.pct}%,var(--ln) 0)"><span>${v.pct}%</span></div>`)+
+box('EDIT HABITS',S.h.map((h,i)=>`<div class="row"><input data-r="${i}" value="${esc(h)}"><button data-x="${i}" aria-label="Remove">✕</button></div>`).join('')+'<div class="row"><input id="nw" placeholder="New habit"><button id="add">Add</button></div>');
+grid.scrollLeft=x}}
+tabs.onclick=e=>{if(e.target.dataset.v){view=+e.target.dataset.v;app.innerHTML='';draw()}};
+app.onchange=e=>{const t=e.target,d=t.dataset;
+if(t.id=='impf'&&t.files[0]){const r=new FileReader();r.onload=()=>{try{const p=JSON.parse(r.result);if(Array.isArray(p.h)&&p.d){S=p;save();draw();alert('Backup imported!')}}catch(err){alert('Invalid JSON file')}};r.readAsText(t.files[0]);return}
+if(d.h){S.d[key(S.h[d.h],d.m??view,+d.d)]=t.checked}
+else if(d.r){const n=t.value.trim(),o=S.h[d.r];if(n&&!S.h.includes(n)){for(const k in S.d)if(k.startsWith(o+'|')){S.d[n+k.slice(o.length)]=S.d[k];delete S.d[k]}S.h[d.r]=n}}
+else return;save();draw()};
+app.onclick=e=>{const t=e.target;
+if(t.dataset.s){const n=new Date(2027,day.getMonth(),day.getDate()+ +t.dataset.s);if(n.getFullYear()==2027){day=n;draw()}}
+if(t.id=='add'){const n=nw.value.trim();if(n&&!S.h.includes(n)){S.h.push(n);save();draw()}}
+if(t.id=='exp'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,2)],{type:'application/json'}));a.download='habit-tracker-2027-backup.json';a.click();URL.revokeObjectURL(a.href)}
+if(t.id=='imp'){document.getElementById('impf').click()}
+if(t.dataset.x){if(t.textContent=='✕'){t.textContent='Sure?';return}const o=S.h.splice(t.dataset.x,1)[0];for(const k in S.d)if(k.startsWith(o+'|'))delete S.d[k];save();draw()}};
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+draw();
+</script>
+</body>
+</html>
